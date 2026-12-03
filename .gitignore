@@ -1,0 +1,14 @@
+# IDE
+.idea/
+*.iml
+
+# Maven build
+target/
+*.class
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

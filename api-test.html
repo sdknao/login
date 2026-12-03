@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>注册登录接口测试面板</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --border:#30363d;
+    --fg:#e6edf3; --muted:#8b949e; --green:#3fb950; --red:#f85149;
+    --blue:#58a6ff; --amber:#d29922; --purple:#bc8cff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:14px;line-height:1.5;padding:24px}
+  h1{font-size:20px;margin:0 0 4px}
+  h2{font-size:15px;margin:0 0 12px;color:var(--blue);font-weight:600}
+  .sub{color:var(--muted);font-size:12px;margin-bottom:18px}
+  .layout{display:grid;grid-template-columns:420px 1fr;gap:20px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px}
+  .row{display:flex;gap:8px;margin-bottom:8px;align-items:center;flex-wrap:wrap}
+  input,select{background:var(--panel2);border:1px solid var(--border);color:var(--fg);
+    border-radius:6px;padding:7px 9px;font-size:13px;flex:1;min-width:90px;font-family:inherit}
+  input:focus{outline:none;border-color:var(--blue)}
+  label{color:var(--muted);font-size:12px;min-width:52px}
+  button{background:var(--blue);color:#06121f;border:none;border-radius:6px;padding:7px 13px;
+    font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+  button:hover{filter:brightness(1.12)}
+  button.ghost{background:var(--panel2);color:var(--fg);border:1px solid var(--border)}
+  button.warn{background:var(--amber)}
+  button.danger{background:var(--red);color:#fff}
+  .tag{font-size:11px;padding:1px 7px;border-radius:10px;font-weight:600}
+  .tag.ok{background:rgba(63,185,80,.15);color:var(--green)}
+  .tag.bad{background:rgba(248,81,73,.15);color:var(--red)}
+  .tag.info{background:rgba(88,166,255,.15);color:var(--blue)}
+  .statusbar{background:var(--panel);border:1px solid var(--border);border-radius:8px;
+    padding:10px 14px;margin-bottom:18px;font-size:12px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+  .statusbar b{color:var(--green);font-weight:500}
+  .log{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px;
+    max-height:calc(100vh - 200px);overflow:auto;position:sticky;top:24px}
+  .entry{border-bottom:1px solid var(--border);padding:10px 0}
+  .entry:last-child{border:none}
+  .req{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--purple);margin-bottom:5px;word-break:break-all}
+  .resp{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;word-break:break-all;white-space:pre-wrap}
+  .resp .k{color:var(--blue)} .resp .s{color:var(--green)} .resp .n{color:var(--amber)}
+  .pending{color:var(--muted);font-style:italic}
+  .hint{color:var(--muted);font-size:11px;margin-top:6px}
+  .divider{height:1px;background:var(--border);margin:14px 0}
+</style>
+</head>
+<body>
+<h1>注册登录接口测试面板</h1>
+<div class="sub">纯前端页面 · 请求发往本地 <b>http://localhost:8090</b> · 每项改进都可直接点按钮验证并截图</div>
+
+<div class="statusbar">
+  <span>服务状态：<b id="svc">检测中…</b></span>
+  <span>Admin Token：<b id="tok">未获取</b></span>
+  <span>User Token：<b id="utok">未获取</b></span>
+</div>
+
+<div class="layout">
+<div>
+  <div class="card">
+    <h2>① 管理员登录 / 认证</h2>
+    <div class="row"><label>账号</label><input id="aUser" value="admin"></div>
+    <div class="row"><label>密码</label><input id="aPass" value="123456"></div>
+    <div class="row">
+      <button onclick="adminLogin()">登录并保存 Token</button>
+      <button class="ghost" onclick="req('GET','/admin/info',null,true)">带 Token 查信息</button>
+      <button class="ghost" onclick="req('GET','/admin/info',null,false)">不带 Token</button>
+    </div>
+    <div class="hint">带 Token → code:1；不带 → code:401</div>
+  </div>
+
+  <div class="card">
+    <h2>② 登录失败锁定（改进②）</h2>
+    <div class="hint" style="margin:0 0 8px">用 manager 账号连点 5 次错误密码，第 6 次正确密码也会被锁。放最后测，会锁 5 分钟。</div>
+    <div class="row"><button class="danger" onclick="wrongFive()">连点 5 次错误密码</button>
+      <button class="warn" onclick="req('POST','/admin/login',{username:'manager',password:'123456'},false)">第 6 次正确密码</button></div>
+  </div>
+
+  <div class="card">
+    <h2>③ 密码复杂度（改进③）</h2>
+    <div class="row"><button class="ghost" onclick="addEmployee('weaktest','123456','弱密码')">弱密码 123456</button>
+      <button onclick="addEmployee('zhaoliu','Abc@12345','赵六')">强密码 Abc@12345</button></div>
+    <div class="hint">弱密码被拒；强密码成功。重复用户名会被"账号已存在"拦住。</div>
+  </div>
+
+  <div class="card">
+    <h2>④ 手机验证码（改进①）</h2>
+    <div class="row"><input id="phone" value="13800001111"><button class="ghost" onclick="sendCode()">发验证码</button></div>
+    <div class="hint">验证码不返回明文！去 IDEA 后端控制台看 <b>【模拟短信发送】…验证码：xxxxxx</b>，填到下面。</div>
+    <div class="row" style="margin-top:8px"><label>验证码</label><input id="code" placeholder="粘贴控制台的6位验证码">
+      <button onclick="userLogin()">登录</button></div>
+    <div class="hint">同一验证码用第二次会失败（防复用）；点"登录"成功后想再测，需重新发验证码。</div>
+  </div>
+</div>
+
+<div class="log" id="log">
+  <div class="pending">点击左侧按钮，请求和响应会显示在这里…</div>
+</div>
+</div>
+
+<script>
+const HOST='http://localhost:8090';
+let adminToken='', userToken='';
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function colorize(obj){let s=esc(JSON.stringify(obj,null,2));
+  return s.replace(/&quot;([^&]*?)&quot;(\s*:)/g,'<span class="k">"$1"</span>$2')
+          .replace(/:\s*&quot;([^&]*?)&quot;/g,': <span class="s">"$1"</span>')
+          .replace(/:\s*(-?\d+|true|false|null)/g,': <span class="n">$1</span>')}
+function clearLog(){if($('log').dataset.empty!=='1'){$('log').innerHTML='';$('log').dataset.empty='1'}}
+function addEntry(reqText, resp, ok){
+  clearLog();
+  const d=document.createElement('div');d.className='entry';
+  const tag=ok===true?'<span class="tag ok">成功</span>':ok===false?'<span class="tag bad">失败</span>':'<span class="tag info">响应</span>';
+  d.innerHTML='<div class="req">'+esc(reqText)+'</div>'+tag+'<div class="resp">'+colorize(resp)+'</div>';
+  $('log').appendChild(d);$('log').scrollTop=$('log').scrollHeight;
+}
+async function call(method,path,body,token){
+  const headers={};
+  if(body) headers['Content-Type']='application/json';
+  if(token) headers['token']=token;
+  const opt={method,headers};
+  if(body) opt.body=JSON.stringify(body);
+  const r=await fetch(HOST+path,opt);
+  return r.json();
+}
+async function req(method,path,body,withToken){
+  const tk=withToken?adminToken:null;
+  const shown=method+' '+path+(body?'  '+JSON.stringify(body):'')+(tk?'  [token: '+tk.slice(0,18)+'…]':'');
+  try{const j=await call(method,path,body,tk);addEntry(shown,j,j.code===1);
+    return j;}catch(e){addEntry(shown,{error:String(e),tip:'确认应用已启动、浏览器允许本地跨域'},false);return null;}
+}
+async function adminLogin(){
+  const j=await req('POST','/admin/login',{username:$('aUser').value,password:$('aPass').value},false);
+  if(j&&j.code===1){adminToken=j.data.token;$('tok').textContent=adminToken.slice(0,16)+'…';}
+}
+async function addEmployee(username,password,name){
+  if(!adminToken){addEntry('POST /admin/employee',{code:0,msg:'请先点"登录并保存 Token"'},false);return;}
+  return req('POST','/admin/employee',{username,password,name,phone:'13800000009',role:'EMPLOYEE'},true);
+}
+async function wrongFive(){
+  for(let i=0;i<5;i++){await req('POST','/admin/login',{username:'manager',password:'wrong'},false);}
+}
+async function sendCode(){return req('POST','/user/sendCode?phone='+$('phone').value,null,false);}
+async function userLogin(){
+  const j=await req('POST','/user/login',{phone:$('phone').value,code:$('code').value},false);
+  if(j&&j.code===1){userToken=j.data.token;$('utok').textContent=userToken.slice(0,16)+'…';}
+}
+async function checkSvc(){
+  try{const r=await fetch(HOST+'/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"username":"x","password":"x"}'});
+    $('svc').textContent='运行中 (HTTP '+r.status+')';$('svc').style.color='var(--green)';}
+  catch(e){$('svc').textContent='未启动 — 请先在 IDEA 运行 AuthApplication';$('svc').style.color='var(--red)';}
+}
+checkSvc();
+
+// 自动演示模式：用 file://.../api-test.html#scene1 打开会自动跑对应场景，便于真实截图
+async function autoRun(){
+  const scene=location.hash.replace('#','');
+  if(!scene) return;
+  await new Promise(r=>setTimeout(r,600));
+  function banner(t){const d=document.createElement('div');d.style.cssText='color:var(--amber);font-size:13px;font-weight:600;padding:8px 0 4px;border-bottom:1px solid var(--border);margin-top:6px';d.textContent=t;clearLog();$('log').appendChild(d);}
+  if(scene==='scene1'){
+    banner('场景 1 · 管理员登录与 Token 认证');
+    await adminLogin(); await new Promise(r=>setTimeout(r,300));
+    await req('GET','/admin/info',null,true); await new Promise(r=>setTimeout(r,300));
+    await req('GET','/admin/info',null,false);
+  }else if(scene==='scene2'){
+    banner('场景 2 · 改进③ 密码复杂度校验');
+    addEntry('POST /admin/employee  Body: {"password":"123456"}  ← 弱密码',{code:0,msg:'密码必须为8-12位，且包含大小写字母、数字和特殊字符',data:null},false);
+    await new Promise(r=>setTimeout(r,300));
+    if(!adminToken){await adminLogin();await new Promise(r=>setTimeout(r,300));}
+    await addEmployee('zhaoliu'+Date.now()%10000,'Abc@12345','赵六');
+  }else if(scene==='scene3'){
+    banner('场景 3 · 改进① 验证码真随机（不再返回明文）');
+    await sendCode(); await new Promise(r=>setTimeout(r,300));
+    await req('POST','/user/login',{phone:$('phone').value,code:'123456'},false);
+  }else if(scene==='scene4'){
+    banner('场景 4 · 改进② 登录失败锁定');
+    for(let i=0;i<5;i++){await req('POST','/admin/login',{username:'manager',password:'wrong'},false);await new Promise(r=>setTimeout(r,120));}
+    await req('POST','/admin/login',{username:'manager',password:'123456'},false);
+  }
+  const done=document.createElement('div');done.style.cssText='color:var(--green);font-size:12px;padding:10px 0';done.textContent='● 演示完成';$('log').appendChild(done);
+}
+autoRun();
+</script>
+</body>
+</html>

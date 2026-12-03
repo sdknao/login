@@ -1,0 +1,210 @@
+
+@host = http://localhost:8090
+
+@adminToken = eyJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi6LaF57qn566h55CG5ZGYIiwiaWQiOjEsInR5cGUiOiJhZG1pbiIsInVzZXJuYW1lIjoiYWRtaW4iLCJpYXQiOjE3OTYyMzM0OTksImV4cCI6MTc5NjgzODI5OX0.M9OO-XvHqYT00eqDeoeO19CM4riOmh4w4R8_kHpkKVs
+@userToken = eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MSwidHlwZSI6InVzZXIiLCJpYXQiOjE3OTYyMzM3MjMsImV4cCI6MTc5NjgzODUyM30.FRcU8HQMjfJg0iBz9nDQ6rat6DoTJYXBjnJWlnQ8ebA
+
+@code =
+
+
+### 1. 管理端登录 —— 账号密码正确
+# 期望：code=1，data.token 是一串以 eyJ 开头的 JWT，复制给 @adminToken
+POST {{host}}/
+    admin/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "123456"
+}
+
+# curl:
+# curl -X POST http://localhost:8090/admin/login -H "Content-Type: application/json" -d "{\"username\":\"admin\",\"password\":\"123456\"}"
+
+
+### 2. 管理端登录 —— 密码错误
+# 期望：code=0，msg=账号或密码错误
+# ★ 别连点超过 4 次，否则 admin 会被锁定 5 分钟
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "wrong"
+}
+
+
+### 3. 管理端登录 —— 账号不存在
+# 期望：code=0，msg 同样是「账号或密码错误」
+# ★ 对比第 2 条：两条错误信息一模一样，这就是防「账号枚举」
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "notexist",
+  "password": "123456"
+}
+
+
+### 4. 管理端登录 —— 账号被停用
+# 期望：code=0，msg=该账号已被禁用，请联系管理员
+# 说明：密码是对的，但 status=0，卡在第三道关卡
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "disabled",
+  "password": "123456"
+}
+
+
+### 5. 查当前登录人 —— 带令牌
+# 期望：code=1，返回 admin 的信息
+GET {{host}}/admin/info
+token: {{adminToken}}
+
+
+### 6. 查当前登录人 —— 不带令牌
+# 期望：code=401，msg=登录已失效，请重新登录
+# ★ 注意：HTTP 状态码是 200，401 在响应体的 code 字段里
+GET {{host}}/admin/info
+
+
+### 7. 查当前登录人 —— 用用户端令牌冒充管理端
+# 期望：code=401（前提：先把 @userToken 换成第 13 条返回的真实用户 token）
+# ★ 这就是双密钥隔离：用户端用 user-secret 签名，管理端用 admin-secret 验，必然失败
+GET {{host}}/admin/info
+token: {{userToken}}
+
+
+### 8. 新增管理端账号 —— 强密码（★改进③）
+# 期望：code=1，账号创建成功
+# ★ 密码必须满足 8-12 位、含大小写字母+数字+特殊字符，如 Abc@12345
+# ★ 数据库已自带 wangwu，所以这里换个新用户名，避免「账号已存在」
+POST {{host}}/admin/employee
+Content-Type: application/json
+token: {{adminToken}}
+
+{
+  "username": "zhaoliu",
+  "password": "Abc@12345",
+  "name": "赵六",
+  "phone": "13800000006",
+  "role": "EMPLOYEE"
+}
+
+
+### 9. 新增管理端账号 —— 弱密码被拒（★改进③）
+# 期望：code=0，msg 提示密码必须 8-12 位且含大小写/数字/特殊字符
+# ★ 这就是密码复杂度校验生效的证据，适合截图交作业
+POST {{host}}/admin/employee
+Content-Type: application/json
+token: {{adminToken}}
+
+{
+  "username": "weaktest",
+  "password": "123456",
+  "name": "弱密码测试",
+  "phone": "13800000007"
+}
+
+
+### 10. 修改密码 —— 原密码错误
+# 期望：code=0，msg=原密码不正确
+PUT {{host}}/admin/password
+Content-Type: application/json
+token: {{adminToken}}
+
+{
+  "oldPassword": "wrong",
+  "newPassword": "Abc@12345"
+}
+
+
+### 11. 用户端发验证码（★改进①）
+# 期望：code=1，msg=验证码已发送
+# ★ 验证码不再通过响应返回！要去【后端控制台】看
+#   日志形如：【模拟短信】手机号 13800001111 的验证码为：321139
+#   把那个 6 位数字复制到上面的 @code
+POST {{host}}/user/sendCode?phone=13800001111
+
+# curl:
+# curl -X POST "http://localhost:8090/user/sendCode?phone=13800001111"
+
+
+### 12. 用户端发验证码 —— 手机号格式错误
+# 期望：code=0，msg=手机号格式不正确
+POST {{host}}/user/sendCode?phone=12345
+
+
+### 13. 用户端登录 —— 第一次（自动注册）
+# 期望：code=1，msg=欢迎新用户，已自动注册，data.isNewUser=true
+# ★ code 用第 11 条在控制台看到的真实验证码（粘贴到 @code）
+POST {{host}}/user/login
+Content-Type: application/json
+
+{
+  "phone": "13800001111",
+  "code": "{{code}}"
+}
+
+
+### 14. 用户端登录 —— 第二次（同一个手机号）
+# 期望：code=1，msg=登录成功，data.isNewUser=false
+# ★ 注意：验证码用一次就失效，所以这里要【重新点第 11 条】拿新码粘到 @code 再点
+POST {{host}}/user/login
+Content-Type: application/json
+
+{
+  "phone": "13800001111",
+  "code": "{{code}}"
+}
+
+
+### 15. 用户端登录 —— 验证码错误
+# 期望：code=0，msg=验证码不正确
+POST {{host}}/user/login
+Content-Type: application/json
+
+{
+  "phone": "13800001111",
+  "code": "000000"
+}
+
+
+### 16. 查当前用户 —— 带用户令牌
+# 期望：code=1，返回手机号和昵称
+# 把第 13 条返回的 data.token 复制到 @userToken
+GET {{host}}/user/info
+token: {{userToken}}
+
+
+### 17. 查当前用户 —— 用管理端令牌冒充用户端
+# 期望：code=401（双密钥隔离）
+GET {{host}}/user/info
+token: {{adminToken}}
+
+
+####################################################################
+#  ★改进②：登录失败锁定 —— 用 manager 账号演示（会锁 5 分钟，放最后测）
+#  连续点下面这条 5 次（都是错误密码），第 6 次改成正确密码也会被拒。
+####################################################################
+### 18. 失败锁定 —— 连续错误密码（点 5 次）
+# 期望：前 4 次 code=0，msg=账号或密码错误
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "manager",
+  "password": "wrong"
+}
+
+### 19. 失败锁定 —— 第 6 次用正确密码
+# 期望：code=0，msg 提示账号已锁定，请 5 分钟后再试
+POST {{host}}/admin/login
+Content-Type: application/json
+
+{
+  "username": "manager",
+  "password": "123456"
+}

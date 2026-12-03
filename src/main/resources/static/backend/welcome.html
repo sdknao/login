@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>管理端登录成功</title>
+  <link rel="shortcut icon" href="../favicon.ico">
+  <link rel="stylesheet" href="../plugins/element-ui/index.css" />
+  <style>
+    body { margin: 0; background:#f5f7fa; font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .card { max-width: 720px; margin: 80px auto; background:#fff; border-radius:8px; box-shadow:0 2px 12px rgba(0,0,0,.08); padding: 36px 40px; }
+    h1 { color:#ffd000; -webkit-text-stroke: 1px #333; font-size: 32px; margin: 0 0 8px; }
+    .sub { color:#67c23a; font-size:16px; margin-bottom: 24px; }
+    .row { padding: 10px 0; border-bottom: 1px solid #ebeef5; font-size:14px; }
+    .row b { display:inline-block; width: 90px; color:#909399; }
+    .token { word-break: break-all; font-family: monospace; font-size: 12px; color:#606266; background:#f5f7fa; padding:8px; border-radius:4px; margin-top:4px; }
+    .footer { margin-top: 28px; }
+    a.btn { display:inline-block; background:#ffd000; color:#333; font-weight:bold; padding:10px 22px; border-radius:4px; text-decoration:none; margin-right:10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>食光外卖 · 管理端</h1>
+    <div class="sub">✅ 登录成功，已获取管理员 Token</div>
+    <div class="row"><b>账号</b><span id="username">-</span></div>
+    <div class="row"><b>姓名</b><span id="name">-</span></div>
+    <div class="row"><b>角色</b><span id="role">-</span></div>
+    <div class="row"><b>Token</b><div class="token" id="token">-</div></div>
+    <div class="footer">
+      <a class="btn" href="/backend/page/login/login.html">返回登录页</a>
+      <a class="btn" href="/front/page/login.html">去用户端</a>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var info = JSON.parse(localStorage.getItem('adminInfo') || '{}');
+      document.getElementById('username').textContent = info.username || '-';
+      document.getElementById('name').textContent = info.name || '-';
+      document.getElementById('role').textContent = info.role || '-';
+      document.getElementById('token').textContent = localStorage.getItem('adminToken') || '-';
+    })();
+  </script>
+</body>
+</html>

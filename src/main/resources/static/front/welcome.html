@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>用户端登录成功</title>
+  <link rel="shortcut icon" href="../backend/favicon.ico">
+  <link rel="stylesheet" href="../backend/plugins/element-ui/index.css" />
+  <style>
+    body { margin: 0; background:#f5f7fa; font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Microsoft YaHei", sans-serif; }
+    .card { max-width: 720px; margin: 80px auto; background:#fff; border-radius:8px; box-shadow:0 2px 12px rgba(0,0,0,.08); padding: 36px 40px; }
+    h1 { color:#ffd000; -webkit-text-stroke: 1px #333; font-size: 32px; margin: 0 0 8px; }
+    .sub { color:#67c23a; font-size:16px; margin-bottom: 24px; }
+    .row { padding: 10px 0; border-bottom: 1px solid #ebeef5; font-size:14px; }
+    .row b { display:inline-block; width: 90px; color:#909399; }
+    .token { word-break: break-all; font-family: monospace; font-size: 12px; color:#606266; background:#f5f7fa; padding:8px; border-radius:4px; margin-top:4px; }
+    .footer { margin-top: 28px; }
+    a.btn { display:inline-block; background:#ffd000; color:#333; font-weight:bold; padding:10px 22px; border-radius:4px; text-decoration:none; margin-right:10px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>食光外卖 · 用户端</h1>
+    <div class="sub" id="sub">✅ 登录成功，已获取用户 Token</div>
+    <div class="row"><b>手机号</b><span id="phone">-</span></div>
+    <div class="row"><b>昵称</b><span id="nickname">-</span></div>
+    <div class="row"><b>Token</b><div class="token" id="token">-</div></div>
+    <div class="footer">
+      <a class="btn" href="/front/page/login.html">返回用户端</a>
+      <a class="btn" href="/backend/page/login/login.html">去管理端</a>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var info = JSON.parse(localStorage.getItem('userInfo') || '{}');
+      document.getElementById('phone').textContent = info.phone || '-';
+      document.getElementById('nickname').textContent = info.name || '-';
+      if (info.isNewUser) {
+        document.getElementById('sub').textContent = '✅ 欢迎新用户，已自动注册并获取用户 Token';
+      }
+      document.getElementById('token').textContent = localStorage.getItem('userToken') || '-';
+    })();
+  </script>
+</body>
+</html>

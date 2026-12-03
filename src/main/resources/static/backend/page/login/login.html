@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>食光外卖管理端</title>
+  <link rel="shortcut icon" href="../../favicon.ico">
+  <link rel="stylesheet" href="../../plugins/element-ui/index.css" />
+  <link rel="stylesheet" href="../../styles/common.css">
+  <link rel="stylesheet" href="../../styles/login.css">
+  <link rel="stylesheet" href="../../styles/icon/iconfont.css" />
+  <style>
+    .body { min-width: 1000px; }
+    /* 锁定提示的红色横幅 */
+    .lock-banner {
+      margin: 0 0 14px; padding: 9px 12px; border-radius: 4px;
+      background: #fef0f0; border: 1px solid #fde2e2; color: #f56c6c; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="login" id="login-app">
+    <div class="login-box">
+      <img src="../../images/login/login-l.png" alt="">
+      <div class="login-form">
+        <el-form ref="loginForm" :model="loginForm" :rules="loginRules">
+          <div class="login-form-title">
+            <img src="../../images/login/logo.png" style="width:139px;height:42px;" alt="">
+          </div>
+
+          <!-- ★ 改进②：失败锁定的提示条 -->
+          <div v-if="lockMsg" class="lock-banner">[[ lockMsg ]]</div>
+
+          <el-form-item prop="username">
+            <el-input v-model="loginForm.username" type="text" auto-complete="off" placeholder="账号" maxlength="20"
+              prefix-icon="iconfont icon-user" />
+          </el-form-item>
+          <el-form-item prop="password">
+            <el-input v-model="loginForm.password" type="password" placeholder="密码" prefix-icon="iconfont icon-lock" maxlength="20"
+              @keyup.enter.native="handleLogin" />
+          </el-form-item>
+          <el-form-item style="width:100%;">
+            <el-button :loading="loading" class="login-btn" size="medium" type="primary" style="width:100%;"
+              @click.native.prevent="handleLogin">
+              <span v-if="!loading">登录</span>
+              <span v-else>登录中...</span>
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../plugins/vue/vue.js"></script>
+  <script src="../../plugins/element-ui/index.js"></script>
+  <script src="../../plugins/axios/axios.min.js"></script>
+  <script>
+    // 接口地址：只把 reggie 的 /employee/login 改成 /admin/login
+    var API = {
+      login: '/admin/login'
+    };
+
+    new Vue({
+      el: '#login-app',
+      delimiters: ['[[', ']]'],   // 避免与模板 {{}} 冲突（可选）
+      data() {
+        return {
+          loginForm: { username: 'admin', password: '123456' },
+          loading: false,
+          lockMsg: ''
+        }
+      },
+      computed: {
+        loginRules() {
+          const validateUsername = (rule, value, callback) => {
+            if (value.length < 1) callback(new Error('请输入用户名'))
+            else callback()
+          }
+          const validatePassword = (rule, value, callback) => {
+            if (value.length < 1) callback(new Error('请输入密码'))
+            else callback()
+          }
+          return {
+            'username': [{ validator: validateUsername, trigger: 'blur' }],
+            'password': [{ validator: validatePassword, trigger: 'blur' }]
+          }
+        }
+      },
+      methods: {
+        async handleLogin() {
+          this.$refs.loginForm.validate(async (valid) => {
+            if (!valid) return
+            this.loading = true
+            this.lockMsg = ''
+            try {
+              // 直接 fetch，避免依赖 reggie 的 request.js（它的 NOTLOGIN 逻辑跟本项目不同）
+              const resp = await fetch(API.login, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(this.loginForm)
+              })
+              const res = await resp.json()
+              if (String(res.code) === '1') {
+                // 令牌存 localStorage，之后受保护接口要用 header: token 带上
+                localStorage.setItem('adminToken', res.data.token)
+                localStorage.setItem('adminInfo', JSON.stringify(res.data))
+                // 跳到欢迎页（本项目没有后端首页，用一个静态欢迎页承接）
+                window.location.href = '/backend/welcome.html'
+              } else {
+                // code=0 业务失败：把 msg 显示出来（失败次数/锁定提示都会在这里出现）
+                this.$message.error(res.msg)
+                if (res.msg && res.msg.indexOf('锁定') >= 0) this.lockMsg = res.msg
+                this.loading = false
+              }
+            } catch (e) {
+              this.$message.error('后端接口连接异常，请确认服务已启动')
+              this.loading = false
+            }
+          })
+        }
+      }
+    })
+  </script>
+</body>
+</html>
