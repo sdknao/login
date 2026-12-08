@@ -101,7 +101,7 @@
           try {
             const resp = await fetch(API.sendCode + '?phone=' + encodeURIComponent(this.loginForm.phone), { method: 'POST' })
             const res = await resp.json()
-            if (String(res.code) === '1') {
+            if (String(res.code) === '200') {
               this.$message.success('验证码已发送，请查看 IDEA 控制台')
               this.countdown = 60
               const timer = setInterval(() => {
@@ -125,7 +125,7 @@
                 body: JSON.stringify({ phone: this.loginForm.phone, code: this.loginForm.code })
               })
               const res = await resp.json()
-              if (String(res.code) === '1') {
+              if (String(res.code) === '200') {
                 localStorage.setItem('userToken', res.data.token)
                 localStorage.setItem('userInfo', JSON.stringify(res.data))
                 window.location.href = '/front/welcome.html'

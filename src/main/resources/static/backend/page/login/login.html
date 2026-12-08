@@ -100,14 +100,14 @@
                 body: JSON.stringify(this.loginForm)
               })
               const res = await resp.json()
-              if (String(res.code) === '1') {
+              if (String(res.code) === '200') {
                 // 令牌存 localStorage，之后受保护接口要用 header: token 带上
                 localStorage.setItem('adminToken', res.data.token)
                 localStorage.setItem('adminInfo', JSON.stringify(res.data))
                 // 跳到欢迎页（本项目没有后端首页，用一个静态欢迎页承接）
                 window.location.href = '/backend/welcome.html'
               } else {
-                // code=0 业务失败：把 msg 显示出来（失败次数/锁定提示都会在这里出现）
+                // 业务失败（400/4000/4001/500）：把 msg 显示出来（失败次数/锁定提示都会在这里出现）
                 this.$message.error(res.msg)
                 if (res.msg && res.msg.indexOf('锁定') >= 0) this.lockMsg = res.msg
                 this.loading = false

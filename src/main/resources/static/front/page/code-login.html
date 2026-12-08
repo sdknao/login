@@ -79,7 +79,7 @@
       fetch('/user/sendCode?phone=' + encodeURIComponent(phone), { method: 'POST' })
         .then(function (r) { return r.json(); })
         .then(function (res) {
-          if (String(res.code) === '1') {
+          if (String(res.code) === '200') {
             setMsg('验证码已发送，请查看 IDEA 控制台', true);
             countdown = 60;
             var btn = document.getElementById('btnCode');
@@ -105,7 +105,7 @@
       })
         .then(function (r) { return r.json(); })
         .then(function (res) {
-          if (String(res.code) === '1') {
+          if (String(res.code) === '200') {
             localStorage.setItem('userToken', res.data.token);
             localStorage.setItem('userInfo', JSON.stringify(res.data));
             window.location.href = '/front/welcome.html';

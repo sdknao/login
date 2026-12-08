@@ -20,7 +20,8 @@
     │   ├── AuthApplication.java          启动类
     │   ├── common/
     │   │   ├── Result.java               统一响应格式 {code, msg, data}
-    │   │   ├── BusinessException.java    业务异常
+    │   │   ├── ResultCode.java           统一状态码枚举（200/400/401/4000/4001/500）
+    │   │   ├── BusinessException.java    业务异常（可携带状态码）
     │   │   ├── GlobalExceptionHandler.java  全局异常处理
     │   │   ├── JwtUtil.java              ★ 令牌签发与校验（双密钥）
     │   │   └── BaseContext.java          ★ ThreadLocal 身份上下文

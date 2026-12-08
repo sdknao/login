@@ -131,15 +131,15 @@ async function call(method,path,body,token){
 async function req(method,path,body,withToken){
   const tk=withToken?adminToken:null;
   const shown=method+' '+path+(body?'  '+JSON.stringify(body):'')+(tk?'  [token: '+tk.slice(0,18)+'…]':'');
-  try{const j=await call(method,path,body,tk);addEntry(shown,j,j.code===1);
+  try{const j=await call(method,path,body,tk);addEntry(shown,j,j.code===200);
     return j;}catch(e){addEntry(shown,{error:String(e),tip:'确认应用已启动、浏览器允许本地跨域'},false);return null;}
 }
 async function adminLogin(){
   const j=await req('POST','/admin/login',{username:$('aUser').value,password:$('aPass').value},false);
-  if(j&&j.code===1){adminToken=j.data.token;$('tok').textContent=adminToken.slice(0,16)+'…';}
+  if(j&&j.code===200){adminToken=j.data.token;$('tok').textContent=adminToken.slice(0,16)+'…';}
 }
 async function addEmployee(username,password,name){
-  if(!adminToken){addEntry('POST /admin/employee',{code:0,msg:'请先点"登录并保存 Token"'},false);return;}
+  if(!adminToken){addEntry('POST /admin/employee',{code:4000,msg:'请先点"登录并保存 Token"'},false);return;}
   return req('POST','/admin/employee',{username,password,name,phone:'13800000009',role:'EMPLOYEE'},true);
 }
 async function wrongFive(){
@@ -148,7 +148,7 @@ async function wrongFive(){
 async function sendCode(){return req('POST','/user/sendCode?phone='+$('phone').value,null,false);}
 async function userLogin(){
   const j=await req('POST','/user/login',{phone:$('phone').value,code:$('code').value},false);
-  if(j&&j.code===1){userToken=j.data.token;$('utok').textContent=userToken.slice(0,16)+'…';}
+  if(j&&j.code===200){userToken=j.data.token;$('utok').textContent=userToken.slice(0,16)+'…';}
 }
 async function checkSvc(){
   try{const r=await fetch(HOST+'/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"username":"x","password":"x"}'});
