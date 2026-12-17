@@ -1,8 +1,8 @@
 
 @host = http://localhost:8090
 
-@adminToken = eyJhbGciOiJIUzI1NiJ9.eyJuYW1lIjoi6LaF57qn566h55CG5ZGYIiwiaWQiOjEsInR5cGUiOiJhZG1pbiIsInVzZXJuYW1lIjoiYWRtaW4iLCJpYXQiOjE3OTYyMzM0OTksImV4cCI6MTc5NjgzODI5OX0.M9OO-XvHqYT00eqDeoeO19CM4riOmh4w4R8_kHpkKVs
-@userToken = eyJhbGciOiJIUzI1NiJ9.eyJpZCI6MSwidHlwZSI6InVzZXIiLCJpYXQiOjE3OTYyMzM3MjMsImV4cCI6MTc5NjgzODUyM30.FRcU8HQMjfJg0iBz9nDQ6rat6DoTJYXBjnJWlnQ8ebA
+@adminToken = <请粘贴第1条登录返回的 admin token>
+@userToken = <请粘贴第13条登录返回的 user token>
 
 @code =
 
@@ -242,9 +242,10 @@ token: {{adminToken}}
 ### 23. 批量停用（接口3）
 # 期望：code=200，msg=已停用 N 个账号；对应账号 status 变为 0
 # ★ 请求体是 id 列表（JSON 数组），用 @RequestBody 接收
+# ★ 用 id=2（manager，原本启用）演示，停用后 status 从 1 变 0，效果明显
 PUT {{host}}/admin/employees/disable
 Content-Type: application/json
 token: {{adminToken}}
 
-[3, 4]
+[2]
 
