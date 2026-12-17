@@ -13,6 +13,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -115,6 +116,26 @@ public class EmployeeService {
             e.setPassword(null);
         }
         return e;
+    }
+
+    /**
+     * 带可选条件的账号列表（本次课接口2）。
+     * name 模糊、status 精确，条件可空；结果逐个抹掉密码再返回。
+     */
+    public List<Employee> list(String name, Integer status) {
+        List<Employee> employees = employeeMapper.list(name, status);
+        employees.forEach(e -> e.setPassword(null));
+        return employees;
+    }
+
+    /**
+     * 批量停用（本次课接口3）：ids 不能为空，返回实际停用的条数。
+     */
+    public int batchDisable(List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException("请选择要停用的账号");
+        }
+        return employeeMapper.batchDisable(ids);
     }
 
     /**

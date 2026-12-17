@@ -209,3 +209,42 @@ Content-Type: application/json
 GET {{host}}/admin/employee/3
 token: {{adminToken}}
 
+
+####################################################################
+#  ★接口开发（二）：补全四个接口 —— 全部要带 token
+####################################################################
+### 21. 按编号查账号（接口1，与第 20 条同功能，走复数路径）
+# 期望：code=200，data 是 id=3 的账号信息；id 不存在时 data=null
+# ★ 这里用 PPT 上的复数路径 /admin/employees/{id}，和单数 /employee/{id} 都能通
+GET {{host}}/admin/employees/3
+token: {{adminToken}}
+
+### 22. 带可选条件的列表（接口2）—— 四种组合
+# 组合1：都不传 -> 查全部
+GET {{host}}/admin/employees
+token: {{adminToken}}
+
+### 22-2. 列表 —— 只传 name（模糊匹配）
+# 期望：code=200，data 是 name 含"管理"的账号列表
+GET {{host}}/admin/employees?name=管理
+token: {{adminToken}}
+
+### 22-3. 列表 —— 只传 status（精确匹配）
+# 期望：code=200，data 是 status=0 的账号列表
+GET {{host}}/admin/employees?status=0
+token: {{adminToken}}
+
+### 22-4. 列表 —— name + status 都传
+# 期望：code=200，两个条件同时生效
+GET {{host}}/admin/employees?name=管理&status=0
+token: {{adminToken}}
+
+### 23. 批量停用（接口3）
+# 期望：code=200，msg=已停用 N 个账号；对应账号 status 变为 0
+# ★ 请求体是 id 列表（JSON 数组），用 @RequestBody 接收
+PUT {{host}}/admin/employees/disable
+Content-Type: application/json
+token: {{adminToken}}
+
+[3, 4]
+

@@ -7,9 +7,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 管理端账号创建接口
@@ -57,9 +61,34 @@ public class EmployeeController {
      * 密码由 Service 层的 getById 抹成 null，不会泄露给前端。
      * 该接口在 /admin/** 下，需要带 token 才能访问。
      */
-    @GetMapping("/employee/{id}")
+    @GetMapping({"/employee/{id}", "/employees/{id}"})
     public Result<Employee> getById(@PathVariable Long id) {
         Employee employee = employeeService.getById(id);
         return Result.success(employee);
+    }
+
+    /**
+     * 带可选条件的账号列表（本次课接口2）
+     *
+     * GET /admin/employees?name=&status=
+     * require = false：name / status 都可以不传，不传就不作为查询条件。
+     * 四种组合（都不传 / 只 name / 只 status / 都传）都由 XML 的 <where><if> 覆盖。
+     */
+    @GetMapping({"/employee", "/employees"})
+    public Result<List<Employee>> list(@RequestParam(required = false) String name,
+                                       @RequestParam(required = false) Integer status) {
+        return Result.success(employeeService.list(name, status));
+    }
+
+    /**
+     * 批量停用（本次课接口3）
+     *
+     * PUT /admin/employees/disable
+     * 请求体是 id 列表，如 [3, 4]，用 @RequestBody 接收。
+     */
+    @PutMapping({"/employee/disable", "/employees/disable"})
+    public Result<Void> batchDisable(@RequestBody List<Long> ids) {
+        int count = employeeService.batchDisable(ids);
+        return Result.success("已停用 " + count + " 个账号", null);
     }
 }

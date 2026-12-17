@@ -3,15 +3,9 @@ package com.shiguang.takeout.mapper;
 import com.shiguang.takeout.entity.Employee;
 import org.apache.ibatis.annotations.Param;
 
-/**
- * 员工账号数据访问
- *
- * MyBatis 的写法：接口只声明方法，SQL 写在 resources/mapper/EmployeeMapper.xml 里。
- * 两者的对应关系靠「namespace = 接口全限定名」+「id = 方法名」。
- *
- * @Param("username") 的作用：把参数以 username 这个名字传给 XML 里的 #{username}。
- * 单个参数时可以省略，多个参数时必须加，否则 XML 里只能用 param1/param2。
- */
+import java.util.List;
+
+
 public interface EmployeeMapper {
 
     /** 按登录账号查（登录的第一步） */
@@ -28,4 +22,10 @@ public interface EmployeeMapper {
 
     /** 统计同名账号数量，用于注册时的账号查重 */
     int countByUsername(@Param("username") String username, @Param("excludeId") Long excludeId);
+
+    /** 带可选条件的列表查询：name 模糊匹配、status 精确匹配，任一条件可为空 */
+    List<Employee> list(@Param("name") String name, @Param("status") Integer status);
+
+    /** 批量停用：把给定的 id 列表 status 置为 0，返回影响行数 */
+    int batchDisable(@Param("ids") List<Long> ids);
 }
